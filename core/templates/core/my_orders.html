@@ -1,0 +1,75 @@
+{% extends 'core/base.html' %}
+
+{% load humanize %}
+
+{% block title %}Đơn hàng của tôi{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">📦 Đơn hàng của tôi</h2>
+
+{% if orders %}
+    {% for order in orders %}
+        <div class="card mb-3 shadow-sm">
+
+            <div class="card-header d-flex justify-content-between align-items-center">
+
+            <div>
+                <strong>Đơn #{{ order.id }}</strong>
+                | Ngày đặt: {{ order.created_at|date:"d/m/Y H:i" }}
+
+                | Thanh toán:
+                {% if order.payment_method == "cod" %}
+                    <span class="badge bg-warning text-dark">COD</span>
+                {% else %}
+                    <span class="badge bg-info">Chuyển khoản</span>
+                {% endif %}
+
+                | Trạng thái:
+                {% if order.status == 'pending' %}
+                    <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                {% elif order.status == 'approved' %}
+                    <span class="badge bg-success">Đã duyệt</span>
+                {% elif order.status == 'cancelled' %}
+                    <span class="badge bg-secondary">Đã huỷ</span>
+                {% else %}
+                    <span class="badge bg-danger">Từ chối</span>
+                {% endif %}
+            </div>
+
+            <div class="d-flex gap-2">
+                <a href="{% url 'order_detail' order.id %}" 
+                   class="btn btn-sm btn-outline-primary">
+                    Chi tiết
+                </a>
+
+                {% if order.status == 'pending' %}
+                <form method="POST" action="{% url 'cancel_order' order.id %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-danger"
+                            onclick="return confirm('Bạn có chắc muốn hủy đơn này không?')">
+                        Hủy đơn
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+        </div>
+
+            <div class="card-body">
+                <ul class="list-group">
+                    {% for item in order.items.all %}
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>
+                                {{ item.product.name }} × {{ item.quantity }}
+                            </span>
+                            <strong>{{ item.price|intcomma }} VND</strong>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    {% endfor %}
+{% else %}
+    <p>Bạn chưa có đơn hàng nào.</p>
+{% endif %}
+{% endblock %}

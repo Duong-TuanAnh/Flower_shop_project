@@ -1,0 +1,214 @@
+{% extends 'core/base.html' %}
+
+{% load humanize %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">📊 Admin Dashboard</h2>
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="card text-bg-primary mb-3">
+            <div class="card-body">
+                <h5>Tổng đơn</h5>
+                <h3>{{ total_orders }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-bg-warning mb-3">
+            <div class="card-body">
+                <h5>Chờ duyệt</h5>
+                <h3>{{ pending_orders }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-bg-success mb-3">
+            <div class="card-body">
+                <h5>Đã duyệt</h5>
+                <h3>{{ approved_orders }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-bg-danger mb-3">
+            <div class="card-body">
+                <h5>Từ chối</h5>
+                <h3>{{ rejected_orders }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-bg-secondary mb-3">
+            <div class="card-body">
+                <h5>Đã huỷ</h5>
+                <h3>{{ cancelled_orders }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-body">
+        <h5>💰 Tổng doanh thu (đơn đã duyệt)</h5>
+        <h3 class="text-success">{{ total_revenue|floatformat:0|intcomma }} VND</h3>
+    </div>
+</div>
+<div class="card mt-4">
+    <div class="card-header fw-bold">
+        🧾 Đơn hàng gần đây
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Khách hàng</th>
+                    <th>Ngày đặt</th>
+                    <th>Thanh toán</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th class="text-center">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+{% for order in orders %}
+<tr>
+    <td>{{ order.id }}</td>
+    <td>{{ order.user.username }}</td>
+    <td>{{ order.created_at|date:"d/m/Y H:i" }}</td>
+    
+    <td>
+        {% if order.payment_method == 'cod' %}
+            <span class="badge bg-warning text-dark">COD</span>
+        {% else %}
+            {% if order.is_paid %}
+                <span class="badge bg-success">Đã thanh toán</span>
+            {% else %}
+                <span class="badge bg-secondary">Chưa thanh toán</span>
+            {% endif %}
+        {% endif %}
+    </td>
+
+    <td>
+        {% if order.status == 'pending' %}
+            <span class="badge bg-warning">Chờ duyệt</span>
+        {% elif order.status == 'approved' %}
+            <span class="badge bg-success">Đã duyệt</span>
+        {% elif order.status == 'rejected' %}
+            <span class="badge bg-danger">Từ chối</span>
+        {% elif order.status == 'cancelled' %}
+            <span class="badge bg-secondary">Đã huỷ</span>
+        {% endif %}
+</td>
+
+    <td class="text-end fw-bold">
+        {{ order.total_price|floatformat:0|intcomma }} VND
+    </td>
+
+    <td class="text-center">
+        {% if order.status == 'pending' %}
+
+        <form method="post" action="{% url 'approve_order' order.id %}" class="d-inline">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-success">✔ Duyệt</button>
+        </form>
+
+        <form method="post" action="{% url 'reject_order' order.id %}" class="d-inline">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-danger">✖ Từ chối</button>
+        </form>
+
+        {% else %}
+        <span class="text-muted">—</span>
+        {% endif %}
+    </td>
+
+</tr>
+{% empty %}
+<tr>
+<td colspan="7" class="text-center text-muted">
+Chưa có đơn hàng nào
+</td>
+</tr>
+{% endfor %}
+</tbody>
+        </table>
+    </div>
+</div>
+
+<!-- BIỂU ĐỒ -->
+<h3 class="mt-4">Thống kê đơn hàng</h3>
+<canvas id="orderChart"></canvas>
+
+<h3 class="mt-4">Doanh thu theo tháng</h3>
+<canvas id="revenueChart"></canvas>
+
+<h3 class="mt-4">Top 5 sản phẩm bán chạy</h3>
+<canvas id="productChart"></canvas>
+
+<script>
+const data = {
+    labels: ['Chờ duyệt', 'Đã duyệt', 'Từ chối', 'Đã huỷ'],
+    datasets: [{
+        data: [
+            {{ pending_orders }},
+            {{ approved_orders }},
+            {{ rejected_orders }},
+            {{ cancelled_orders }}
+        ],
+        backgroundColor: [
+            '#ffc107', // vàng
+            '#28a745', // xanh lá
+            '#dc3545', // đỏ
+            '#6c757d'  // xám (cancel)
+        ]
+    }]
+};
+const orderChart = new Chart(
+    document.getElementById('orderChart'),
+    {
+        type: 'pie',
+        data: data
+    }
+);
+
+const revenueChart = new Chart(
+    document.getElementById('revenueChart'),
+    {
+        type: 'bar',
+        data: {
+            labels: {{ months|safe }},
+            datasets: [{
+                label: 'Doanh thu',
+                data: {{ revenues|safe }},
+                backgroundColor: '#2e8b57'
+            }]
+        }
+    }
+);
+
+const productChart = new Chart(
+    document.getElementById('productChart'),
+    {
+        type: 'bar',
+        data: {
+            labels: {{ product_names|safe }},
+            datasets: [{
+                label: 'Số lượng bán',
+                data: {{ product_sales|safe }},
+                backgroundColor: '#ff6384'
+            }]
+        }
+    }
+);
+</script>
+
+{% endblock %}

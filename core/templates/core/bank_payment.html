@@ -1,0 +1,40 @@
+{% extends 'core/base.html' %}
+
+{% load humanize %}
+
+{% block title %}Thanh toán chuyển khoản{% endblock %}
+
+{% block content %}
+
+<h2 class="mb-4">Thanh toán chuyển khoản</h2>
+
+<div class="card p-4">
+
+<p><strong>Ngân hàng:</strong> VietinBank</p>
+<p><strong>Số tài khoản:</strong> 0854207929</p>
+<p><strong>Chủ tài khoản:</strong> Dương Tuấn Anh</p>
+<p><strong>Số tiền:</strong> <span class="text-danger">{{ order.total_price|intcomma }} VND</span></p>
+
+<hr>
+
+<h5>Quét mã QR để thanh toán</h5>
+
+<img src="https://img.vietqr.io/image/ICB-100880875519-compact.png?amount={{ order.total_price }}&addInfo=Order{{ order.id }}"
+width="300">
+
+<hr>
+
+<p class="text-muted">
+Sau khi chuyển khoản, admin sẽ xác nhận thanh toán.
+</p>
+
+<form method="POST" action="{% url 'confirm_payment' order.id %}">
+    {% csrf_token %}
+    <button class="btn btn-success mt-2">
+        Tôi đã thanh toán
+    </button>
+</form>
+
+</div>
+
+{% endblock %}
